@@ -82,11 +82,19 @@ const GLOBAL_STYLES = `
     ::-webkit-scrollbar { display: none; }
   }
 
+  /* 🔥 核心升級：行動端專屬防遮擋佈局引擎 */
   @media (max-width: 900px) {
+    .app-grid-shell { height: 100dvh; } /* 啟用動態高度，扣除 Safari 網址列 */
     .workspace-container { flex-direction: column; overflow-y: auto; }
-    .photo-canvas-area { min-height: 55vh; flex: none; }
-    .feedback-sidebar { width: 100%; border-left: none; border-top: 1px solid #1a1a1a; min-height: 45vh; }
-    .photo-container img { max-height: 45vh; }
+    .photo-canvas-area { min-height: 48vh; flex: none; padding: 15px; }
+    .feedback-sidebar { 
+      width: 100%; 
+      border-left: none; 
+      border-top: 1px solid #1a1a1a; 
+      min-height: auto; 
+      padding: 20px 20px 115px 20px; /* 🔥 底部強制墊高 115px，免疫 Safari 導航列吞噬 */
+    }
+    .photo-container img { max-height: 42vh; }
   }
 `;
 
@@ -112,8 +120,6 @@ export default function App() {
   const isDrawing = useRef(false);
   const contextRef = useRef<CanvasRenderingContext2D | null>(null);
 
-  // 🔥 核心升級：智慧 PDF 命名驅動引擎
-  // 監聽報告視窗狀態，秒速覆寫瀏覽器定錨標題
   useEffect(() => {
     if (showSummary && folderId) {
       const safeTitle = folderId.replace(/[\\/:*?"<>|]/g, '_').trim();
