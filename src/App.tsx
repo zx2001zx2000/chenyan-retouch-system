@@ -27,8 +27,6 @@ const GLOBAL_STYLES = `
   .logout-btn { background: transparent; color: #777; border: 1px solid #333; padding: 6px 16px; border-radius: 20px; cursor: pointer; font-weight: bold; }
   
   .workspace-container { display: flex; flex: 1; overflow: hidden; position: relative; }
-  
-  /* 左側：藝廊與畫布區 (採用 Flex 直列死鎖，上方圖檔、下方按鈕，嚴禁重疊) */
   .photo-canvas-area { flex: 1; display: flex; flex-direction: column; background: #050505; position: relative; padding: 20px; overflow: hidden; }
   .stage-wrapper { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; width: 100%; }
   
@@ -36,7 +34,6 @@ const GLOBAL_STYLES = `
   .photo-container img { max-width: 100%; max-height: 68vh; display: block; border-radius: 4px; user-select: none; -webkit-user-drag: none; }
   .drawing-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; cursor: crosshair; touch-action: none; border-radius: 4px; }
   
-  /* 🔥 核心優化：移除 absolute，改為標準區塊穩坐照片下方 */
   .canvas-toolbar { position: relative; margin: 14px auto 0 auto; background: #141414; padding: 10px 24px; border-radius: 30px; display: flex; gap: 15px; border: 1px solid #282828; box-shadow: 0 4px 15px rgba(0,0,0,0.6); flex: 0 0 auto; }
   .tool-btn { background: transparent; border: none; color: #aaa; cursor: pointer; font-weight: bold; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
   .tool-btn.active { color: #ff4d4f; text-shadow: 0 0 8px rgba(255,77,79,0.4); }
@@ -89,7 +86,6 @@ const GLOBAL_STYLES = `
     ::-webkit-scrollbar { display: none; }
   }
 
-  /* 行動端防遮擋與解耦佈局 */
   @media (max-width: 900px) {
     .app-grid-shell { height: 100dvh; }
     .workspace-container { flex-direction: column; overflow-y: auto; }
@@ -152,6 +148,16 @@ export default function App() {
       setShowSummary(false);
     } catch (err: any) { setError(err.message || "讀取失敗，請檢查案號"); } finally { setLoadingData(false); }
   };
+
+  // 🔥 核心修復：補回直連網址自動解析驅動引擎
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlId = params.get("id");
+    if (urlId) {
+      setFolderId(urlId);
+      fetchRetouchPhotos(urlId);
+    }
+  }, []);
 
   const handleCopyLink = () => {
     if (!folderId.trim()) { setError("請先輸入案號，才能產生專屬連結喔！"); return; }
@@ -254,8 +260,25 @@ export default function App() {
 
   const handleExportPDF = () => { window.print(); };
 
-  // --- 畫面 A：首頁 (加入直連複製鈕) ---
   if (photos.length === 0) {
+    // 👑 VIP 直連過場攔截：載入中直接給予尊榮提示，隱藏登入表單
+    if (loadingData) {
+      return (
+        <React.Fragment>
+          <style>{GLOBAL_STYLES}</style>
+          <div className="viewport-modal no-print">
+            <div className="login-box">
+              <h1 className="brand-logo-text">CHEN YAN</h1>
+              <p className="brand-subtitle">RETOUCHED PHOTOS PROOFING</p>
+              <div style={{padding: '30px 0', color: '#d4af37', letterSpacing: '2px', fontWeight: 'bold', fontSize: '0.95rem'}}>
+                ⏳ 正在調閱您的雲端精修檔案...
+              </div>
+            </div>
+          </div>
+        </React.Fragment>
+      );
+    }
+
     return (
       <React.Fragment>
         <style>{GLOBAL_STYLES}</style>
@@ -280,7 +303,6 @@ export default function App() {
     );
   }
 
-  // --- 畫面 B：報告頁 ---
   if (showSummary) {
     const feedbackList = photos.filter(p => notes[p.id]?.text?.trim() || notes[p.id]?.drawing);
 
