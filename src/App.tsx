@@ -14,8 +14,12 @@ const GLOBAL_STYLES = `
   .brand-title { color: #d4af37; letter-spacing: 2px; margin-bottom: 20px; font-weight: bold; border-bottom: 1px solid #222; padding-bottom: 15px; }
   
   .login-box { width: 100%; max-width: 460px; padding: 40px; background-color: #121212; border: 1px solid #222; border-radius: 8px; box-shadow: 0 20px 50px rgba(0,0,0,0.9); text-align: center; }
-  .login-input { width: 100%; padding: 12px; background: #000; border: 1px solid #333; color: #fff; border-radius: 4px; outline: none; font-size: 0.95rem; margin-bottom: 15px; }
-  .login-btn { width: 100%; padding: 12px; background: #d4af37; color: #000; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
+  .login-input { width: 100%; padding: 12px; background: #000; border: 1px solid #333; color: #fff; border-radius: 4px; outline: none; font-size: 0.95rem; }
+  .login-btn { padding: 12px 20px; background: #d4af37; color: #000; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; font-size: 0.95rem; }
+  .login-btn:hover:not(:disabled) { background: #f1c40f; }
+  .copy-link-btn { padding: 12px 20px; background: #1a1a1a; color: #d4af37; border: 1px solid #333; border-radius: 4px; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; font-size: 0.95rem; }
+  .copy-link-btn:hover { background: #222; border-color: #d4af37; }
+  .copy-link-btn.success-border { border-color: #4CAF50; color: #4CAF50; background: #112211; }
   .legal-content { font-size: 0.9rem; color: #bbb; line-height: 1.8; margin-bottom: 20px; }
   
   .app-grid-shell { display: grid; grid-template-rows: auto 1fr; width: 100vw; height: 100vh; background: #080808; overflow: hidden; }
@@ -23,14 +27,17 @@ const GLOBAL_STYLES = `
   .logout-btn { background: transparent; color: #777; border: 1px solid #333; padding: 6px 16px; border-radius: 20px; cursor: pointer; font-weight: bold; }
   
   .workspace-container { display: flex; flex: 1; overflow: hidden; position: relative; }
-  .photo-canvas-area { flex: 1; display: flex; flex-direction: column; background: #050505; position: relative; padding: 20px; overflow: hidden; }
-  .stage-wrapper { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; }
   
-  .photo-container { position: relative; display: inline-flex; justify-content: center; align-items: center; box-shadow: 0 10px 40px rgba(0,0,0,0.8); max-width: 100%; max-height: 70vh; }
-  .photo-container img { max-width: 100%; max-height: 70vh; display: block; border-radius: 4px; user-select: none; -webkit-user-drag: none; }
+  /* 左側：藝廊與畫布區 (採用 Flex 直列死鎖，上方圖檔、下方按鈕，嚴禁重疊) */
+  .photo-canvas-area { flex: 1; display: flex; flex-direction: column; background: #050505; position: relative; padding: 20px; overflow: hidden; }
+  .stage-wrapper { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; width: 100%; }
+  
+  .photo-container { position: relative; display: inline-flex; justify-content: center; align-items: center; box-shadow: 0 10px 40px rgba(0,0,0,0.8); max-width: 100%; max-height: 68vh; }
+  .photo-container img { max-width: 100%; max-height: 68vh; display: block; border-radius: 4px; user-select: none; -webkit-user-drag: none; }
   .drawing-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; cursor: crosshair; touch-action: none; border-radius: 4px; }
   
-  .canvas-toolbar { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(20,20,20,0.95); padding: 10px 24px; border-radius: 30px; display: flex; gap: 15px; z-index: 20; border: 1px solid #333; backdrop-filter: blur(6px); }
+  /* 🔥 核心優化：移除 absolute，改為標準區塊穩坐照片下方 */
+  .canvas-toolbar { position: relative; margin: 14px auto 0 auto; background: #141414; padding: 10px 24px; border-radius: 30px; display: flex; gap: 15px; border: 1px solid #282828; box-shadow: 0 4px 15px rgba(0,0,0,0.6); flex: 0 0 auto; }
   .tool-btn { background: transparent; border: none; color: #aaa; cursor: pointer; font-weight: bold; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
   .tool-btn.active { color: #ff4d4f; text-shadow: 0 0 8px rgba(255,77,79,0.4); }
   .tool-btn:hover { color: #fff; }
@@ -82,19 +89,14 @@ const GLOBAL_STYLES = `
     ::-webkit-scrollbar { display: none; }
   }
 
-  /* 🔥 核心升級：行動端專屬防遮擋佈局引擎 */
+  /* 行動端防遮擋與解耦佈局 */
   @media (max-width: 900px) {
-    .app-grid-shell { height: 100dvh; } /* 啟用動態高度，扣除 Safari 網址列 */
+    .app-grid-shell { height: 100dvh; }
     .workspace-container { flex-direction: column; overflow-y: auto; }
-    .photo-canvas-area { min-height: 48vh; flex: none; padding: 15px; }
-    .feedback-sidebar { 
-      width: 100%; 
-      border-left: none; 
-      border-top: 1px solid #1a1a1a; 
-      min-height: auto; 
-      padding: 20px 20px 115px 20px; /* 🔥 底部強制墊高 115px，免疫 Safari 導航列吞噬 */
-    }
+    .photo-canvas-area { min-height: 52vh; flex: none; padding: 15px 15px 10px 15px; }
+    .photo-container { max-height: 42vh; }
     .photo-container img { max-height: 42vh; }
+    .feedback-sidebar { width: 100%; border-left: none; border-top: 1px solid #1a1a1a; padding: 20px 20px 115px 20px; }
   }
 `;
 
@@ -106,6 +108,7 @@ export default function App() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loadingData, setLoadingData] = useState(false);
   const [error, setError] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
   
   const [currentIndex, setCurrentIndex] = useState(0);
   const [imgLoading, setImgLoading] = useState(true);
@@ -148,6 +151,16 @@ export default function App() {
       setNotes({});
       setShowSummary(false);
     } catch (err: any) { setError(err.message || "讀取失敗，請檢查案號"); } finally { setLoadingData(false); }
+  };
+
+  const handleCopyLink = () => {
+    if (!folderId.trim()) { setError("請先輸入案號，才能產生專屬連結喔！"); return; }
+    setError("");
+    const directLink = `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(folderId.trim())}`;
+    navigator.clipboard.writeText(directLink).then(() => {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2500);
+    });
   };
 
   useEffect(() => {
@@ -239,10 +252,9 @@ export default function App() {
     return { offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top };
   };
 
-  const handleExportPDF = () => {
-    window.print(); 
-  };
+  const handleExportPDF = () => { window.print(); };
 
+  // --- 畫面 A：首頁 (加入直連複製鈕) ---
   if (photos.length === 0) {
     return (
       <React.Fragment>
@@ -251,9 +263,15 @@ export default function App() {
           <div className="login-box">
             <h1 className="brand-logo-text">CHEN YAN</h1>
             <p className="brand-subtitle">RETOUCHED PHOTOS PROOFING</p>
-            <form onSubmit={(e) => { e.preventDefault(); fetchRetouchPhotos(folderId); }} style={{ display: "flex", flexDirection: "column" }}>
-              <input className="login-input" value={folderId} onChange={e => setFolderId(e.target.value)} placeholder="輸入案號 (e.g. SGP-051425-049)" />
-              <button className="login-btn" type="submit" disabled={loadingData}>{loadingData ? "搜尋雲端硬碟中..." : "進入精修審閱"}</button>
+            
+            <form onSubmit={(e) => { e.preventDefault(); fetchRetouchPhotos(folderId); }} style={{ display: "flex", flexDirection: "column", gap: "15px", marginTop: "15px" }}>
+              <input className="login-input" style={{marginBottom:0}} value={folderId} onChange={e => setFolderId(e.target.value)} placeholder="輸入案號 (e.g. SGP-051425-049)" />
+              <div style={{ display: "flex", gap: "10px" }}>
+                <button className="login-btn" style={{ flex: 1, width: "auto" }} type="submit" disabled={loadingData}>{loadingData ? "載入中..." : "進入精修審閱"}</button>
+                <button type="button" className={`copy-link-btn ${linkCopied ? "success-border" : ""}`} style={{ flex: 1 }} onClick={handleCopyLink}>
+                  {linkCopied ? "✓ 已複製連結" : "🔗 複製專屬連結"}
+                </button>
+              </div>
             </form>
             {error && <p style={{color:'#ff4d4f', marginTop:'15px', fontSize:'0.85rem'}}>{error}</p>}
           </div>
@@ -262,6 +280,7 @@ export default function App() {
     );
   }
 
+  // --- 畫面 B：報告頁 ---
   if (showSummary) {
     const feedbackList = photos.filter(p => notes[p.id]?.text?.trim() || notes[p.id]?.drawing);
 
