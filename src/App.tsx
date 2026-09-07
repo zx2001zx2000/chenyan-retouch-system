@@ -309,7 +309,10 @@ export default function App() {
     currentStroke.current = null;
   };
 
+  const activateDrawMode = () => {};
+
   const handleUndo = () => {
+    activateDrawMode();
     const id = photos[currentIndex].id;
     setDrawings(d => {
       const current = d[id];
@@ -318,23 +321,14 @@ export default function App() {
     });
   };
 
-  const handleRedo = () => {
-    const id = photos[currentIndex].id;
-    setDrawings(d => {
-      const current = d[id];
-      if (!current || current.step >= current.strokes.length - 1) return d;
-      return { ...d, [id]: { ...current, step: current.step + 1 } };
-    });
-  };
-
   const clearCanvas = () => {
+    activateDrawMode();
     const id = photos[currentIndex].id;
     setDrawings(d => ({ ...d, [id]: { strokes: [], step: -1 } }));
   };
 
   const currentDrawing = drawings[photos[currentIndex]?.id] || { strokes: [], step: -1 };
   const canUndo = currentDrawing.step >= 0;
-  const canRedo = currentDrawing.step < currentDrawing.strokes.length - 1;
 
   // ==========================================
   // 👑 終極解法：將所有修改需求合成「一張長圖」
@@ -616,11 +610,8 @@ export default function App() {
           {/* 👑 工具列改為在照片下方橫向排列 */}
           <div className="toolbar-horizontal">
             <button className={`tool-btn ${brushColor === '#FF3B30' ? 'active' : ''}`} style={{ backgroundColor: '#FF3B30' }} onClick={() => setBrushColor('#FF3B30')} />
-            <button className={`tool-btn ${brushColor === '#FFCC00' ? 'active' : ''}`} style={{ backgroundColor: '#FFCC00' }} onClick={() => setBrushColor('#FFCC00')} />
-            <button className={`tool-btn ${brushColor === '#34C759' ? 'active' : ''}`} style={{ backgroundColor: '#34C759' }} onClick={() => setBrushColor('#34C759')} />
             <div className="toolbar-divider-vertical"></div>
             <button className="action-btn" onClick={handleUndo} disabled={!canUndo} title="復原">↩️</button>
-            <button className="action-btn" onClick={handleRedo} disabled={!canRedo} title="重做">↪️</button>
             <button className="action-btn danger" onClick={clearCanvas} title="清除全部">🗑️</button>
           </div>
 
